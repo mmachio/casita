@@ -96,7 +96,7 @@ const ROOMS = [
   ['Entrada', -8.5, 13.0, -Math.PI/2], ['Rebedor', 3.3, 12.9, Math.PI], ['Estar y cocina', 8.9, 9.3, Math.PI/2 - 0.2], ['Comedor', 6.0, 7.6, 1.9],
   ['Porche barbacoa', 5.4, 3.6, 0], ['Porche posterior', 9.9, 13.2, 0], ['Baño 1', 11.3, 8.6, 0.25], ['Baño 2', 11.2, 5.9, 2.4],
   ['Lavadero', 1.6, 6.4, 2.6], ['Habitació 1', 13.6, 12.3, -2.2], ['Estudi', 13.8, 9.3, -1.6], ['Habitació 2', 13.8, 6.2, -2.3],
-  ['Dormitorio principal', 13.3, 3.0, -2.6], ['Vistas desde el banco', 14.2, 1.05, Math.PI], ['Cocina', 4.2, 9.2, Math.PI/2], ['Trastero', 7.2, 12.9, Math.PI/2 + 0.3], ['Piscina', 5.0, -2.75, 0], ['Rampa sur', 3.5, -3.3, -2.5], ['Huerto este', 19.2, -2.3, 0.08]];
+  ['Dormitorio principal', 13.3, 3.0, -2.6], ['Vistas desde el banco', 14.2, 1.05, Math.PI], ['Cocina', 4.2, 9.2, Math.PI/2], ['Trastero', 7.2, 12.9, Math.PI/2 + 0.3], ['Piscina', 5.0, -2.75, 0], ['Rampa sur', 3.5, -3.3, -2.5], ['Huerto este', 20.2, -2.1, 0.05]];
 
 let P, mapImg;
 Promise.all([fetch('scene.json').then(r => { if (!r.ok) throw new Error('scene.json'); return r.json(); }),
@@ -202,7 +202,10 @@ function init() {
     if (r.t === 'p' && r.g !== 'cubierta') add(r.m, extrude(r.o, r.h, r.z0, r.z1, r.s));
     else if (r.t === 'w') add(r.m, wedgeGeo(r));
     else if (r.t === 'v') { const sh = new THREE.Shape((area(r.o) < 0 ? [...r.o].reverse() : r.o).map(V2));
-      const g = new THREE.ExtrudeGeometry(sh, { depth: r.y1 - r.y0, bevelEnabled: false }); g.translate(0, 0, -r.y1); add(r.m, g); }
+      if (r.ax === 'x') { const g = new THREE.ExtrudeGeometry(sh, { depth: r.x1 - r.x0, bevelEnabled: false });
+        const q = g.attributes.position; for (let i = 0; i < q.count; i++) { const a = q.getX(i), b = q.getY(i), c = q.getZ(i); q.setXYZ(i, r.x0 + c, b, -a); }
+        g.computeVertexNormals(); add(r.m, g); }
+      else { const g = new THREE.ExtrudeGeometry(sh, { depth: r.y1 - r.y0, bevelEnabled: false }); g.translate(0, 0, -r.y1); add(r.m, g); } }
   }
   // vegetation
   const foliage = std({ color: 0x7f8f63, roughness: 1, flatShading: true }), bark = std({ color: 0x6b5a48, roughness: 1 });
@@ -264,12 +267,44 @@ function init() {
   scene.add(sky);
   const land = document.createElement('canvas'); land.width = 4096; land.height = 256; { const g = land.getContext('2d');
     g.clearRect(0, 0, 4096, 256);
-    const ridge = (base, amp, col, step) => { g.fillStyle = col; g.beginPath(); g.moveTo(0, 256); for (let x = 0; x <= 4096; x += step) g.lineTo(x, base - Math.abs(Math.sin(x * .0021) * amp + Math.sin(x * .0093) * amp * .4 + (rnd() - .5) * amp * .15)); g.lineTo(4096, 256); g.fill(); };
-    ridge(150, 60, '#b7c0c4', 16); ridge(185, 40, '#97a48f', 12); ridge(215, 26, '#76875e', 8);
-    for (let i = 0; i < 260; i++) { const x = rnd() * 4096, h = 10 + rnd() * 22; g.fillStyle = rnd() < .5 ? '#4f6340' : '#5d7048'; g.beginPath(); g.ellipse(x, 228 - h * .4, h * .7, h * .55, 0, 0, 7); g.fill(); }
-    g.fillStyle = '#6f7f4f'; g.fillRect(0, 232, 4096, 24); }
+    // u = 0.5 (centro del lienzo) mira al sur: alli el Mediterraneo, el pueblo y las palmeras
+    const mask = x => { const u = x / 4096; return Math.max(0, Math.min(1, Math.min((u - 0.20) / 0.10, (0.80 - u) / 0.10))); };
+    const ridge = (base, amp, col, step) => { g.fillStyle = col; g.beginPath(); g.moveTo(0, 256);
+      for (let x = 0; x <= 4096; x += step) { const m = mask(x), b = base + m * (256 - base);
+        g.lineTo(x, b - (1 - m) * Math.abs(Math.sin(x * .0021) * amp + Math.sin(x * .0093) * amp * .4 + (rnd() - .5) * amp * .15)); }
+      g.lineTo(4096, 256); g.fill(); };
+    ridge(150, 60, '#b7c0c4', 16); ridge(185, 40, '#97a48f', 12);
+    // mar
+    const H = 211;
+    const sea = g.createLinearGradient(0, H, 0, 250); sea.addColorStop(0, '#5f9fcf'); sea.addColorStop(0.35, '#2f7fbf'); sea.addColorStop(1, '#2a8fb8');
+    for (let x = 0; x < 4096; x += 4) { const m = mask(x); if (!m) continue; g.globalAlpha = m; g.fillStyle = sea; g.fillRect(x, H, 4, 256 - H); }
+    g.globalAlpha = 1;
+    for (let i = 0; i < 900; i++) { const x = rnd() * 4096; if (rnd() > mask(x)) continue; const y = H + 2 + rnd() * 24; g.fillStyle = 'rgba(255,255,255,' + (0.25 + rnd() * 0.35) + ')'; g.fillRect(x, y, 3 + rnd() * 10, 1); }
+    // cabo lejano a la izquierda del mar
+    g.fillStyle = '#9fb0b8'; g.beginPath(); g.moveTo(1150, H + 1); g.quadraticCurveTo(1300, H - 9, 1480, H - 3); g.lineTo(1560, H + 1); g.fill();
+    ridge(215, 26, '#76875e', 8);
+    for (let i = 0; i < 260; i++) { const x = rnd() * 4096; if (rnd() < mask(x)) continue; const h = 10 + rnd() * 22; g.fillStyle = rnd() < .5 ? '#4f6340' : '#5d7048'; g.beginPath(); g.ellipse(x, 228 - h * .4, h * .7, h * .55, 0, 0, 7); g.fill(); }
+    for (let x = 0; x < 4096; x += 4) { const m = mask(x); g.fillStyle = m > 0.5 ? '#8a9466' : '#6f7f4f'; g.fillRect(x, 232 + m * 4, 4, 24); }
+    // pueblo costero: casas blancas con tejado de teja, palmeras y pinos
+    const items = [];
+    for (let i = 0; i < 520; i++) { const x = rnd() * 4096; if (rnd() > mask(x)) continue; items.push({ t: rnd() < 0.16 ? 'palm' : (rnd() < 0.18 ? 'pine' : 'house'), x, y: 226 + rnd() * 30 }); }
+    items.sort((a, b) => a.y - b.y);
+    for (const it of items) {
+      const k = 0.6 + (it.y - 226) / 30 * 0.8;
+      if (it.t === 'house') { const w = (12 + rnd() * 26) * k, h = (7 + rnd() * 9) * k;
+        g.fillStyle = ['#f4efe6', '#ece3d3', '#f7f4ee', '#e8d9c0'][Math.floor(rnd() * 4)]; g.fillRect(it.x, it.y - h, w, h);
+        g.fillStyle = ['#b5523b', '#c0613f', '#a84a35'][Math.floor(rnd() * 3)];
+        if (rnd() < 0.6) { g.beginPath(); g.moveTo(it.x - 1.5, it.y - h); g.lineTo(it.x + w / 2, it.y - h - 5 * k); g.lineTo(it.x + w + 1.5, it.y - h); g.fill(); }
+        else g.fillRect(it.x - 1, it.y - h - 2 * k, w + 2, 2 * k);
+        g.fillStyle = '#5b6b7a'; for (let wx = it.x + 3 * k; wx < it.x + w - 3 * k; wx += 7 * k) g.fillRect(wx, it.y - h * 0.65, 2 * k, 2.5 * k); }
+      else if (it.t === 'pine') { g.fillStyle = '#3f5a36'; g.beginPath(); g.ellipse(it.x, it.y - 16 * k, 13 * k, 6 * k, 0, 0, 7); g.fill(); g.fillStyle = '#5a4636'; g.fillRect(it.x - 1, it.y - 12 * k, 2, 12 * k); }
+      else { const h = (34 + rnd() * 30) * k, lean = (rnd() - 0.5) * 10 * k;
+        g.strokeStyle = '#7a644c'; g.lineWidth = 2 * k; g.beginPath(); g.moveTo(it.x, it.y); g.quadraticCurveTo(it.x + lean, it.y - h * 0.6, it.x + lean * 1.5, it.y - h); g.stroke();
+        g.strokeStyle = '#4f7a3a'; g.lineWidth = 2.2 * k; const cx = it.x + lean * 1.5, cy = it.y - h;
+        for (let f = 0; f < 8; f++) { const a = f / 8 * 6.283; g.beginPath(); g.moveTo(cx, cy); g.quadraticCurveTo(cx + Math.cos(a) * 9 * k, cy - 5 * k, cx + Math.cos(a) * 16 * k, cy + 4 * k + Math.abs(Math.sin(a)) * 4 * k); g.stroke(); } } }
+  }
   const lt = new THREE.CanvasTexture(land); lt.encoding = THREE.sRGBEncoding; lt.wrapS = THREE.RepeatWrapping;
-  const ring = new THREE.Mesh(new THREE.CylinderGeometry(300, 300, 60, 64, 1, true), new THREE.MeshBasicMaterial({ map: lt, transparent: true, side: THREE.BackSide, depthWrite: false, fog: false }));
+  const ring = new THREE.Mesh(new THREE.CylinderGeometry(300, 300, 60, 96, 1, true, Math.PI), new THREE.MeshBasicMaterial({ map: lt, transparent: true, side: THREE.BackSide, depthWrite: false, fog: false }));
   ring.position.y = 22; scene.add(ring);
   scene.fog = new THREE.Fog(0xe6e3da, 80, 420);
   // lights
@@ -294,8 +329,11 @@ function init() {
   function groundAt(x, y) {
     const lerp = (v, a, b, za, zb) => za + (zb - za) * Math.min(1, Math.max(0, (v - a) / (b - a)));
     if (y < -2.9) return y >= -5.6 ? lerp(y, -2.9, -5.6, 0, -0.7) : lerp(y, -5.6, -6.56, -0.7, -1.8);
-    if (x > 16.9 && y > -1.2 && y < 11.7) {
-      if (y < 0.48) return (x > 18.6 && x < 19.8) ? -Math.min(6, Math.floor((y + 1.2) / 0.28) + 1) * 0.1833 : lerp(y, -1.2, 0.48, 0, -1.1);
+    const st = 1.1 / 6;
+    if ((x > 17.2 && y > -1.2 && y < 0) || (x > 16.9 && y >= 0 && y < 11.7)) {
+      if (y < -0.3) return x >= 19.6 ? -Math.min(3, Math.floor((y + 1.2) / 0.3) + 1) * st : lerp(y, -1.2, -0.3, 0, -1.1);
+      if (y < 0.85) return x >= 19.6 ? -0.55 : (x >= 18.7 ? -0.55 - Math.min(3, Math.floor((19.6 - x) / 0.3) + 1) * st : -1.1);
+      if (y < 1.15) return x >= 19.6 ? lerp(y, 0.85, 1.15, -0.55, -1.1) : -1.1;
       if (y < 4.0) return -1.1; if (y < 4.3) return lerp(y, 4.0, 4.3, -1.1, -0.75);
       if (y < 7.9) return -0.75; if (y < 8.2) return lerp(y, 7.9, 8.2, -0.75, -0.4);
       if (y < 11.4) return -0.4; return lerp(y, 11.4, 11.7, -0.4, 0);
@@ -341,7 +379,7 @@ function init() {
     ['Baño 2', 9.34, 4.06, 11.82, 6.92], ['Lavadero', 0.25, 4.06, 2.11, 6.91], ['Habitació 1', 12.18, 10.86, 15.75, 13.83], ['Estudi', 12.18, 7.65, 15.75, 10.75],
     ['Habitació 2', 13.28, 4.02, 15.75, 7.65], ['Distribuidor', 12.18, 4.0, 13.28, 10.75], ['Dormitorio principal', 11.54, 0.25, 16.84, 3.64]];
   const whereIs = () => { for (const [n, a, b, c, d] of homeRooms) if (pos.x > a && pos.x < c && pos.y > b && pos.y < d) return n;
-    if (pos.y < -2.9) return 'Rampa sur'; if (pos.x > 16.9 && pos.y > -1.2 && pos.y < 11.7) return pos.y < 0.48 && pos.x > 18.5 && pos.x < 19.9 ? 'Escalera al huerto' : 'Huerto este'; if (pos.x < 0 && pos.y > 3.8 && pos.y < 12) return 'Aparcamiento'; if (pos.x < 0 && pos.y >= 12) return 'Camino de entrada'; return 'Jardín'; };
+    if (pos.y < -2.9) return 'Rampa sur'; if (pos.x > 17.2 && pos.y > -1.2 && pos.y < 11.7) return pos.y < 0.85 && pos.x > 18.7 ? 'Escalera al huerto' : 'Huerto este'; if (pos.x < 0 && pos.y > 3.8 && pos.y < 12) return 'Aparcamiento'; if (pos.x < 0 && pos.y >= 12) return 'Camino de entrada'; return 'Jardín'; };
   $('mapimg').src = mapImg.src; const F = P.floor || [-10.848, -7.132, 21.252, 17.368];
   $('map').style.setProperty('--ar', ((F[2] - F[0]) / (F[3] - F[1])).toFixed(3));
   function setMode(m) { mode = m; $('mWalk').classList.toggle('on', m === 'walk'); $('mAir').classList.toggle('on', m === 'air'); $('cross').classList.toggle('hide', m !== 'walk');
