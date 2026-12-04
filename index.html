@@ -57,7 +57,7 @@ button.on{background:var(--acc);border-color:var(--acc);color:#fff}
 <canvas id="view" tabindex="0"></canvas>
 <div id="cross"></div>
 <div id="top" class="panel">
-  <h1>Casa Telegraf 44 · recorrido (v5 · revisión 4)</h1>
+  <h1>Casa Telegraf 44 · recorrido (v5 · revisión 11)</h1>
   <p>Anteproyecto v10 a escala real, con los acabados y el mobiliario elegidos.</p>
   <div id="where">Jardín</div>
 </div>
@@ -96,7 +96,7 @@ const ROOMS = [
   ['Entrada', -8.5, 13.0, -Math.PI/2], ['Rebedor', 3.3, 12.9, Math.PI], ['Estar y cocina', 8.9, 9.3, Math.PI/2 - 0.2], ['Comedor', 6.0, 7.6, 1.9],
   ['Porche barbacoa', 5.4, 3.6, 0], ['Porche posterior', 9.9, 13.2, 0], ['Baño 1', 11.3, 8.6, 0.25], ['Baño 2', 11.2, 5.9, 2.4],
   ['Lavadero', 1.6, 6.4, 2.6], ['Habitació 1', 13.6, 12.3, -2.2], ['Estudi', 13.8, 9.3, -1.6], ['Habitació 2', 13.8, 6.2, -2.3],
-  ['Dormitorio principal', 13.3, 3.0, -2.6], ['Vistas desde el banco', 14.2, 1.05, Math.PI], ['Cocina', 4.2, 9.2, Math.PI/2], ['Trastero', 7.2, 12.9, Math.PI/2 + 0.3], ['Piscina', 5.0, -2.75, 0], ['Rampa sur', 3.5, -3.3, -2.5], ['Huerto este', 20.2, -2.1, 0.05]];
+  ['Dormitorio principal', 13.3, 3.0, -2.6], ['Vistas desde el banco', 14.2, 1.05, Math.PI], ['Cocina', 4.2, 9.2, Math.PI/2], ['Aparcamiento', -8.6, 7.9, -Math.PI/2], ['Jardín oeste', -6.5, 6.5, Math.PI - 0.5], ['Trastero', 7.2, 12.9, Math.PI/2 + 0.3], ['Piscina', 5.0, -2.75, 0], ['Rampa sur', 3.5, -3.3, -2.5], ['Huerto este', 16.4, -1.9, -0.75]];
 
 let P, mapImg;
 Promise.all([fetch('scene.json').then(r => { if (!r.ok) throw new Error('scene.json'); return r.json(); }),
@@ -176,7 +176,8 @@ function init() {
     sombra: std({ color: 0x9a9a97, roughness: .4 }), libro_a: std({ color: 0xa65a3c, roughness: .9 }), libro_b: std({ color: 0x4f6a8c, roughness: .9 }),
     libro_c: std({ color: 0xe6dcc6, roughness: .9 }), libro_d: std({ color: 0x6d7d58, roughness: .9 }),
     fuego: new THREE.MeshBasicMaterial({ color: 0xff8a2a }), caja: std({ color: 0xc9a77c, roughness: .95 }), caja_azul: std({ color: 0x5f7fa8, roughness: .7 }),
-    vidrio_mate: std({ color: 0xf4f1ea, transparent: true, opacity: .78, roughness: .6 })
+    vidrio_mate: std({ color: 0xf4f1ea, transparent: true, opacity: .78, roughness: .6 }),
+    coche: std({ color: 0x8d98a6, roughness: .3, metalness: .55 }), vidrio_coche: std({ color: 0x2a323c, roughness: .1, metalness: .3 })
   };
   const buckets = {}; const add = (m, g) => (buckets[m] = buckets[m] || []).push(g);
   const V2 = (p) => new THREE.Vector2(p[0], p[1]);
@@ -202,6 +203,10 @@ function init() {
   for (const r of P.records) {
     if (r.t === 'p' && r.g !== 'cubierta') add(r.m, extrude(r.o, r.h, r.z0, r.z1, r.s));
     else if (r.t === 'w') add(r.m, wedgeGeo(r));
+    else if (r.t === 'hf') { const g = new THREE.BufferGeometry(), pos = [], uv = [], idx = [];
+      for (let j = 0; j <= r.ny; j++) for (let i = 0; i <= r.nx; i++) { const x = r.x0 + (r.x1 - r.x0) * i / r.nx, y = r.y0 + (r.y1 - r.y0) * j / r.ny; pos.push(x, r.z[j][i], -y); uv.push(x, y); }
+      for (let j = 0; j < r.ny; j++) for (let i = 0; i < r.nx; i++) { const a = j * (r.nx + 1) + i, b = a + 1, c = a + r.nx + 1, d = c + 1; idx.push(a, b, d, a, d, c); }
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); add(r.m, g); }
     else if (r.t === 'v') { const sh = new THREE.Shape((area(r.o) < 0 ? [...r.o].reverse() : r.o).map(V2));
       if (r.ax === 'x') { const g = new THREE.ExtrudeGeometry(sh, { depth: r.x1 - r.x0, bevelEnabled: false });
         const q = g.attributes.position; for (let i = 0; i < q.count; i++) { const a = q.getX(i), b = q.getY(i), c = q.getZ(i); q.setXYZ(i, r.x0 + c, b, -a); }
@@ -218,7 +223,7 @@ function init() {
       c.scale(1, 0.75, 1); c.translate(r.x + Math.cos(a) * 0.6 * s * (k ? 1 : 0), (r.z || 0) + (1.9 + rnd() * 0.7) * s, -r.y + Math.sin(a) * 0.6 * s * (k ? 1 : 0)); vegB.foliage.push(c); }
   }
   const lavAt = (x, y, z) => { for (let k = 0; k < 3; k++) { const c = new THREE.IcosahedronGeometry(0.16 + rnd() * 0.08, 1); c.translate(x + (rnd() - .5) * .3, z + 0.18, -(y + (rnd() - .5) * .3)); vegB.lav.push(c); } };
-  for (let x = -9.6; x <= 16.6; x += 0.55) { if (x > 0.9 && x < 9.2) continue; lavAt(x, -2.58, 0); }
+  for (let x = -9.6; x <= 16.6; x += 0.55) { if (x > 0.9 && x < 9.2) continue; if (x < 0.4) continue; lavAt(x, -2.58, 0); }
   // (v4) sin jardinera de bambu
   // pendant lamps (woven) and warm interior lights
   const lampM = std({ color: 0xc8a26e, roughness: 1, side: THREE.DoubleSide });
@@ -250,6 +255,9 @@ function init() {
   T.agua.repeat.set(0.5, 0.5); water.rotation.x = -Math.PI / 2; water.position.set((px0 + px1) / 2, -0.12, -(py0 + py1) / 2); water.receiveShadow = true; scene.add(water);
   // surroundings: sloped natural terrain + street
   const zf = y => -2.0 + (y + 6.8) * 0.0966;
+  const zst = y => { const d = 16.872 - y, P = [[0, 48.13], [8, 47.22], [14, 46.48], [19, 46.16], [23.74, 45.74]]; let k = 0;
+    if (d >= P[P.length - 1][0]) k = P.length - 2; else while (k < P.length - 2 && P[k + 1][0] < d) k++;
+    const a = P[k], b = P[k + 1]; return a[1] + (b[1] - a[1]) * (d - a[0]) / (b[0] - a[0]) - 47.70; };
   const outer = new THREE.Shape([[-120, -120], [140, -120], [140, 140], [-120, 140]].map(V2));
   outer.holes.push(new THREE.Path((area(P.fenceO) > 0 ? [...P.fenceO].reverse() : P.fenceO).map(V2)));
   outer.holes.push(new THREE.Path([[-23, -110], [-23, 130], [-10.72, 130], [-10.72, -110]].map(V2)));
@@ -257,9 +265,9 @@ function init() {
   const tp = tg.attributes.position; for (let i = 0; i < tp.count; i++) tp.setY(i, zf(-tp.getZ(i)) - 0.03); tg.computeVertexNormals();
   const terr = new THREE.Mesh(tg, std({ color: 0xa99d78, roughness: 1, map: T.cesped })); terr.material.color.set(0xd2c49a); terr.receiveShadow = true; scene.add(terr);
   const strip = (x0, x1, col, dz) => { const g = new THREE.PlaneGeometry(x1 - x0, 240, 1, 60); g.rotateX(-Math.PI / 2); const p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) { p.setX(i, p.getX(i) + (x0 + x1) / 2); p.setZ(i, p.getZ(i) - 10); p.setY(i, zf(-p.getZ(i)) + dz); } g.computeVertexNormals();
+    for (let i = 0; i < p.count; i++) { p.setX(i, p.getX(i) + (x0 + x1) / 2); p.setZ(i, p.getZ(i) - 10); p.setY(i, zst(-p.getZ(i)) + dz); } g.computeVertexNormals();
     const m = new THREE.Mesh(g, std({ color: col, roughness: 1 })); m.receiveShadow = true; scene.add(m); };
-  strip(-20.6, -12.3, 0x59595b, -0.02); strip(-12.3, -10.72, 0xc9c4bb, 0.1); strip(-23, -20.6, 0xc9c4bb, 0.1);
+  strip(-20.6, -12.3, 0x59595b, -0.15); strip(-12.3, -10.72, 0xc9c4bb, 0.03); strip(-23, -20.6, 0xc9c4bb, 0.03);
   // sky dome + distant landscape
   const skyU = { top: { value: new THREE.Color(0x7fa8d4) }, bot: { value: new THREE.Color(0xf3e6d0) } };
   const sky = new THREE.Mesh(new THREE.SphereGeometry(600, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: skyU,
@@ -327,13 +335,31 @@ function init() {
 
   // ---------- walkable ground & collision ----------
   const G0x = -10.8, G1y = 17.4, RES = 0.05, GW = Math.ceil((21.3 - G0x) / RES), GH = Math.ceil((G1y + 7.1) / RES);
+  function zNat(x, y) {
+    const F = [0.3, 4, 8, 12], D = [0.3, 3, 6, 9, 12, 15, 18, 20.7, 23.4];
+    const Z = [[48.09, 47.85, 47.52, 47.27, 46.73, 46.30, 46.08, 45.93, 45.73], [48.05, 47.84, 47.47, 47.21, 46.58, 46.35, 46.00, 45.72, 45.59],
+      [48.09, 47.79, 47.39, 46.94, 46.67, 46.46, 46.24, 45.91, 45.66], [48.09, 47.80, 47.43, 47.01, 46.70, 46.56, 46.47, 46.11, 45.66]];
+    const f = Math.min(Math.max(x + 10.35, F[0]), F[3]), d = Math.min(Math.max(16.872 - y, D[0]), D[8]);
+    let i = 0; while (i < 2 && F[i + 1] < f) i++; let j = 0; while (j < 7 && D[j + 1] < d) j++;
+    const u = (f - F[i]) / (F[i + 1] - F[i]), v = (d - D[j]) / (D[j + 1] - D[j]);
+    return Z[i][j] * (1 - u) * (1 - v) + Z[i + 1][j] * u * (1 - v) + Z[i][j + 1] * (1 - u) * v + Z[i + 1][j + 1] * u * v - 47.70;
+  }
   function groundAt(x, y) {
     const lerp = (v, a, b, za, zb) => za + (zb - za) * Math.min(1, Math.max(0, (v - a) / (b - a)));
+    if (x > -10.45 && x < 0 && y < 11.9) {   // franja oeste en bancales
+      const PK = -0.6, k = Math.min(1, Math.max(0, (x + 2) / 2));
+      if (x >= -9.4 && x <= -8.2 && y >= 11.0) return y < 11.3 ? -0.4 : (y < 11.6 ? -0.2 : 0);
+      if (y >= 3.82) { const uu = Math.min(1, Math.max(0, (x + 10.3) / 1.5)), w = (y >= 6.2 && y <= 9.2) ? 1 : Math.max(0, 1 - Math.min(Math.abs(y - 6.2), Math.abs(y - 9.2)));
+        return PK + (zst(y) + 0.03 - PK) * (1 - uu) * w; }
+      if (y >= -2.9) return PK + (0 - PK) * k;
+      const zw = y >= -5.6 ? lerp(y, -2.9, -5.6, PK, -1.1) : lerp(y, -5.6, -6.56, -1.1, -1.8), ze = y >= -5.6 ? lerp(y, -2.9, -5.6, 0, -0.7) : lerp(y, -5.6, -6.56, -0.7, -1.8);
+      return zw + (ze - zw) * k;
+    }
     if (y < -2.9) return y >= -5.6 ? lerp(y, -2.9, -5.6, 0, -0.7) : lerp(y, -5.6, -6.56, -0.7, -1.8);
     const st = 1.1 / 6;
     if ((x > 17.2 && y > -1.2 && y < 0) || (x > 16.9 && y >= 0 && y < 11.7)) {
-      const dxc = 20.8 - x, dyc = y + 1.2;
-      if (dxc < 2.1 && dyc < 2.1) return -Math.min(6, Math.floor(Math.min(dxc, dyc) / 0.35) + 1) * st;
+      const dxc = x - 17.2, dyc = y + 1.2;
+      if (dxc >= 0 && dyc < 2.1) return -Math.min(6, Math.floor(Math.min(dxc, dyc) / 0.35) + 1) * st;
       if (y < -0.3) return lerp(y, -1.2, -0.3, 0, -1.1);
       if (y < 4.0) return -1.1; if (y < 4.3) return lerp(y, 4.0, 4.3, -1.1, -0.75);
       if (y < 7.9) return -0.75; if (y < 8.2) return lerp(y, 7.9, 8.2, -0.75, -0.4);
@@ -359,6 +385,16 @@ function init() {
       grid[rr * GW + cc] = 1;
     }
   }
+  for (const r of P.records) {
+    if (r.t !== 'v' || r.ax !== 'x') continue;
+    const ys = r.o.map(p => p[0]), zs = r.o.map(p => p[1]); const zt = Math.max(...zs), zb = Math.min(...zs);
+    const c0 = Math.max(0, Math.floor((r.x0 - G0x) / RES)), c1 = Math.min(GW - 1, Math.ceil((r.x1 - G0x) / RES));
+    const r0 = Math.max(0, Math.floor((G1y - Math.max(...ys)) / RES)), r1 = Math.min(GH - 1, Math.ceil((G1y - Math.min(...ys)) / RES));
+    for (let rr = r0; rr <= r1; rr++) for (let cc = c0; cc <= c1; cc++) {
+      const x = G0x + (cc + .5) * RES, y = G1y - (rr + .5) * RES; const g = groundAt(x, y);
+      if (zb < g + 1.7 && zt > g + 0.3) grid[rr * GW + cc] = 1;
+    }
+  }
   const cellBlocked = (x, y) => { const c = Math.floor((x - G0x) / RES), r = Math.floor((G1y - y) / RES); return c < 0 || r < 0 || c >= GW || r >= GH || grid[r * GW + c] === 1; };
   const blocked = (x, y) => {
     if (x > px0 - 0.05 && x < px1 + 0.05 && y > py0 - 0.05 && y < py1 + 0.05) return true;
@@ -380,7 +416,7 @@ function init() {
     ['Baño 2', 9.34, 4.06, 11.82, 6.92], ['Lavadero', 0.25, 4.06, 2.11, 6.91], ['Habitació 1', 12.18, 10.86, 15.75, 13.83], ['Estudi', 12.18, 7.65, 15.75, 10.75],
     ['Habitació 2', 13.28, 4.02, 15.75, 7.65], ['Distribuidor', 12.18, 4.0, 13.28, 10.75], ['Dormitorio principal', 11.54, 0.25, 16.84, 3.64]];
   const whereIs = () => { for (const [n, a, b, c, d] of homeRooms) if (pos.x > a && pos.x < c && pos.y > b && pos.y < d) return n;
-    if (pos.y < -2.9) return 'Rampa sur'; if (pos.x > 17.2 && pos.y > -1.2 && pos.y < 11.7) return pos.y < 0.9 && pos.x > 18.7 ? 'Escalera al huerto' : 'Huerto este'; if (pos.x < 0 && pos.y > 3.8 && pos.y < 12) return 'Aparcamiento'; if (pos.x < 0 && pos.y >= 12) return 'Camino de entrada'; return 'Jardín'; };
+    if (pos.y < -2.9) return 'Rampa sur'; if (pos.x > 17.2 && pos.y > -1.2 && pos.y < 11.7) return pos.y < 0.9 ? 'Escalera al huerto' : 'Huerto este'; if (pos.x < 0 && pos.y > 3.82 && pos.y < 12) return 'Aparcamiento'; if (pos.x < 0 && pos.y >= 12) return 'Camino de entrada'; if (pos.x < 0 && pos.y <= 3.82) return 'Jardín oeste'; return 'Jardín'; };
   $('mapimg').src = mapImg.src; const F = P.floor || [-10.848, -7.132, 21.252, 17.368];
   $('map').style.setProperty('--ar', ((F[2] - F[0]) / (F[3] - F[1])).toFixed(3));
   function setMode(m) { mode = m; $('mWalk').classList.toggle('on', m === 'walk'); $('mAir').classList.toggle('on', m === 'air'); $('cross').classList.toggle('hide', m !== 'walk');
