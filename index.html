@@ -57,7 +57,7 @@ button.on{background:var(--acc);border-color:var(--acc);color:#fff}
 <canvas id="view" tabindex="0"></canvas>
 <div id="cross"></div>
 <div id="top" class="panel">
-  <h1>Casa Telegraf 44 · recorrido (v4)</h1>
+  <h1>Casa Telegraf 44 · recorrido (v5 en revisión)</h1>
   <p>Anteproyecto v10 a escala real, con los acabados y el mobiliario elegidos.</p>
   <div id="where">Jardín</div>
 </div>
@@ -94,9 +94,9 @@ if (touch) { document.body.classList.add('touch'); $('help').innerHTML = '<li><b
 const EYE = 1.62, RAD = 0.2;
 const ROOMS = [
   ['Entrada', -8.5, 13.0, -Math.PI/2], ['Rebedor', 3.3, 12.9, Math.PI], ['Estar y cocina', 8.9, 9.3, Math.PI/2 - 0.2], ['Comedor', 6.0, 7.6, 1.9],
-  ['Porche barbacoa', 5.4, 3.6, 0], ['Porche posterior', 9.9, 13.2, 0], ['Baño 1', 11.45, 10.4, 2.6], ['Baño 2', 11.2, 5.9, 2.4],
+  ['Porche barbacoa', 5.4, 3.6, 0], ['Porche posterior', 9.9, 13.2, 0], ['Baño 1', 11.3, 8.6, 0.25], ['Baño 2', 11.2, 5.9, 2.4],
   ['Lavadero', 1.6, 6.4, 2.6], ['Habitació 1', 13.6, 12.3, -2.2], ['Estudi', 13.8, 9.3, -1.6], ['Habitació 2', 13.8, 6.2, -2.3],
-  ['Dormitorio principal', 13.3, 3.0, -2.6], ['Vistas desde el banco', 14.2, 1.05, Math.PI], ['Cocina', 4.2, 9.2, Math.PI/2], ['Piscina', 5.0, -2.75, 0], ['Rampa sur', 3.5, -3.3, -2.5], ['Huerto este', 19.2, -2.3, 0.08]];
+  ['Dormitorio principal', 13.3, 3.0, -2.6], ['Vistas desde el banco', 14.2, 1.05, Math.PI], ['Cocina', 4.2, 9.2, Math.PI/2], ['Trastero', 7.2, 12.9, Math.PI/2 + 0.3], ['Piscina', 5.0, -2.75, 0], ['Rampa sur', 3.5, -3.3, -2.5], ['Huerto este', 19.2, -2.3, 0.08]];
 
 let P, mapImg;
 Promise.all([fetch('scene.json').then(r => { if (!r.ok) throw new Error('scene.json'); return r.json(); }),
@@ -174,7 +174,8 @@ function init() {
     losa: std({ color: 0xded4c2, roughness: .8 }), corten: std({ color: 0x8a4e2c, roughness: .8, metalness: .2 }), vaso: std({ map: T.vaso, roughness: .4 }),
     azul_piedra: std({ color: 0x70869a, roughness: .5 }), cobre: std({ color: 0xb87348, roughness: .3, metalness: .7 }), ceramica: std({ color: 0xd9cfbf, roughness: .6 }),
     sombra: std({ color: 0x9a9a97, roughness: .4 }), libro_a: std({ color: 0xa65a3c, roughness: .9 }), libro_b: std({ color: 0x4f6a8c, roughness: .9 }),
-    libro_c: std({ color: 0xe6dcc6, roughness: .9 }), libro_d: std({ color: 0x6d7d58, roughness: .9 })
+    libro_c: std({ color: 0xe6dcc6, roughness: .9 }), libro_d: std({ color: 0x6d7d58, roughness: .9 }),
+    fuego: new THREE.MeshBasicMaterial({ color: 0xff8a2a }), caja: std({ color: 0xc9a77c, roughness: .95 }), caja_azul: std({ color: 0x5f7fa8, roughness: .7 })
   };
   const buckets = {}; const add = (m, g) => (buckets[m] = buckets[m] || []).push(g);
   const V2 = (p) => new THREE.Vector2(p[0], p[1]);
@@ -200,6 +201,8 @@ function init() {
   for (const r of P.records) {
     if (r.t === 'p' && r.g !== 'cubierta') add(r.m, extrude(r.o, r.h, r.z0, r.z1, r.s));
     else if (r.t === 'w') add(r.m, wedgeGeo(r));
+    else if (r.t === 'v') { const sh = new THREE.Shape((area(r.o) < 0 ? [...r.o].reverse() : r.o).map(V2));
+      const g = new THREE.ExtrudeGeometry(sh, { depth: r.y1 - r.y0, bevelEnabled: false }); g.translate(0, 0, -r.y1); add(r.m, g); }
   }
   // vegetation
   const foliage = std({ color: 0x7f8f63, roughness: 1, flatShading: true }), bark = std({ color: 0x6b5a48, roughness: 1 });
