@@ -57,7 +57,7 @@ button.on{background:var(--acc);border-color:var(--acc);color:#fff}
 <canvas id="view" tabindex="0"></canvas>
 <div id="cross"></div>
 <div id="top" class="panel">
-  <h1>Casa Telegraf 44 · recorrido (v5 en revisión)</h1>
+  <h1>Casa Telegraf 44 · recorrido (v5 · revisión 4)</h1>
   <p>Anteproyecto v10 a escala real, con los acabados y el mobiliario elegidos.</p>
   <div id="where">Jardín</div>
 </div>
@@ -175,7 +175,8 @@ function init() {
     azul_piedra: std({ color: 0x70869a, roughness: .5 }), cobre: std({ color: 0xb87348, roughness: .3, metalness: .7 }), ceramica: std({ color: 0xd9cfbf, roughness: .6 }),
     sombra: std({ color: 0x9a9a97, roughness: .4 }), libro_a: std({ color: 0xa65a3c, roughness: .9 }), libro_b: std({ color: 0x4f6a8c, roughness: .9 }),
     libro_c: std({ color: 0xe6dcc6, roughness: .9 }), libro_d: std({ color: 0x6d7d58, roughness: .9 }),
-    fuego: new THREE.MeshBasicMaterial({ color: 0xff8a2a }), caja: std({ color: 0xc9a77c, roughness: .95 }), caja_azul: std({ color: 0x5f7fa8, roughness: .7 })
+    fuego: new THREE.MeshBasicMaterial({ color: 0xff8a2a }), caja: std({ color: 0xc9a77c, roughness: .95 }), caja_azul: std({ color: 0x5f7fa8, roughness: .7 }),
+    vidrio_mate: std({ color: 0xf4f1ea, transparent: true, opacity: .78, roughness: .6 })
   };
   const buckets = {}; const add = (m, g) => (buckets[m] = buckets[m] || []).push(g);
   const V2 = (p) => new THREE.Vector2(p[0], p[1]);
@@ -331,9 +332,9 @@ function init() {
     if (y < -2.9) return y >= -5.6 ? lerp(y, -2.9, -5.6, 0, -0.7) : lerp(y, -5.6, -6.56, -0.7, -1.8);
     const st = 1.1 / 6;
     if ((x > 17.2 && y > -1.2 && y < 0) || (x > 16.9 && y >= 0 && y < 11.7)) {
-      if (y < -0.3) return x >= 19.6 ? -Math.min(3, Math.floor((y + 1.2) / 0.3) + 1) * st : lerp(y, -1.2, -0.3, 0, -1.1);
-      if (y < 0.85) return x >= 19.6 ? -0.55 : (x >= 18.7 ? -0.55 - Math.min(3, Math.floor((19.6 - x) / 0.3) + 1) * st : -1.1);
-      if (y < 1.15) return x >= 19.6 ? lerp(y, 0.85, 1.15, -0.55, -1.1) : -1.1;
+      const dxc = 20.8 - x, dyc = y + 1.2;
+      if (dxc < 2.1 && dyc < 2.1) return -Math.min(6, Math.floor(Math.min(dxc, dyc) / 0.35) + 1) * st;
+      if (y < -0.3) return lerp(y, -1.2, -0.3, 0, -1.1);
       if (y < 4.0) return -1.1; if (y < 4.3) return lerp(y, 4.0, 4.3, -1.1, -0.75);
       if (y < 7.9) return -0.75; if (y < 8.2) return lerp(y, 7.9, 8.2, -0.75, -0.4);
       if (y < 11.4) return -0.4; return lerp(y, 11.4, 11.7, -0.4, 0);
@@ -379,7 +380,7 @@ function init() {
     ['Baño 2', 9.34, 4.06, 11.82, 6.92], ['Lavadero', 0.25, 4.06, 2.11, 6.91], ['Habitació 1', 12.18, 10.86, 15.75, 13.83], ['Estudi', 12.18, 7.65, 15.75, 10.75],
     ['Habitació 2', 13.28, 4.02, 15.75, 7.65], ['Distribuidor', 12.18, 4.0, 13.28, 10.75], ['Dormitorio principal', 11.54, 0.25, 16.84, 3.64]];
   const whereIs = () => { for (const [n, a, b, c, d] of homeRooms) if (pos.x > a && pos.x < c && pos.y > b && pos.y < d) return n;
-    if (pos.y < -2.9) return 'Rampa sur'; if (pos.x > 17.2 && pos.y > -1.2 && pos.y < 11.7) return pos.y < 0.85 && pos.x > 18.7 ? 'Escalera al huerto' : 'Huerto este'; if (pos.x < 0 && pos.y > 3.8 && pos.y < 12) return 'Aparcamiento'; if (pos.x < 0 && pos.y >= 12) return 'Camino de entrada'; return 'Jardín'; };
+    if (pos.y < -2.9) return 'Rampa sur'; if (pos.x > 17.2 && pos.y > -1.2 && pos.y < 11.7) return pos.y < 0.9 && pos.x > 18.7 ? 'Escalera al huerto' : 'Huerto este'; if (pos.x < 0 && pos.y > 3.8 && pos.y < 12) return 'Aparcamiento'; if (pos.x < 0 && pos.y >= 12) return 'Camino de entrada'; return 'Jardín'; };
   $('mapimg').src = mapImg.src; const F = P.floor || [-10.848, -7.132, 21.252, 17.368];
   $('map').style.setProperty('--ar', ((F[2] - F[0]) / (F[3] - F[1])).toFixed(3));
   function setMode(m) { mode = m; $('mWalk').classList.toggle('on', m === 'walk'); $('mAir').classList.toggle('on', m === 'air'); $('cross').classList.toggle('hide', m !== 'walk');
