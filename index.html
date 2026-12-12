@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Casa Telegraf 44 · recorrido 3D</title>
+<meta name="claude:search" content="Recorrido 3D en primera persona por una casa unifamiliar de una planta con jardín, piscina, aparcamiento y huerto. Se camina con teclado, ratón o joystick táctil, hay vista aérea, opción de quitar la cubierta y luz de atardecer, y botones para saltar a cada estancia. Visita virtual tipo casa piloto con acabados de piedra, madera y cocina azul.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -57,7 +58,7 @@ button.on{background:var(--acc);border-color:var(--acc);color:#fff}
 <canvas id="view" tabindex="0"></canvas>
 <div id="cross"></div>
 <div id="top" class="panel">
-  <h1>Casa Telegraf 44 · recorrido (v5 · revisión 13)</h1>
+  <h1>Casa Telegraf 44 · recorrido (v5 · revisión 21)</h1>
   <p>Anteproyecto v10 a escala real, con los acabados y el mobiliario elegidos.</p>
   <div id="where">Jardín</div>
 </div>
@@ -96,7 +97,8 @@ const ROOMS = [
   ['Entrada', -8.5, 13.0, -Math.PI/2], ['Rebedor', 3.3, 12.9, Math.PI], ['Estar y cocina', 8.9, 9.3, Math.PI/2 - 0.2], ['Comedor', 6.0, 7.6, 1.9],
   ['Porche barbacoa', 5.4, 3.6, 0], ['Porche posterior', 9.9, 13.2, 0], ['Baño 1', 11.3, 8.6, 0.25], ['Baño 2', 11.2, 5.9, 2.4],
   ['Lavadero', 1.6, 6.4, 2.6], ['Habitació 1', 13.6, 12.3, -2.2], ['Estudi', 13.8, 9.3, -1.6], ['Habitació 2', 13.8, 6.2, -2.3],
-  ['Dormitorio principal', 13.3, 3.0, -2.6], ['Vistas desde el banco', 14.2, 1.05, Math.PI], ['Cocina', 4.2, 9.2, Math.PI/2], ['Aparcamiento', -8.6, 7.9, -Math.PI/2], ['Jardín oeste', -6.5, 6.5, Math.PI - 0.5], ['Trastero', 7.2, 12.9, Math.PI/2 + 0.3], ['Piscina', 5.0, -2.75, 0], ['Rampa sur', 3.5, -3.3, -2.5], ['Huerto este', 16.4, -1.9, -0.75]];
+  ['Dormitorio principal', 13.3, 3.0, -2.6], ['Vistas desde el banco', 14.2, 1.05, Math.PI], ['Cocina', 4.2, 9.2, Math.PI/2], ['Aparcamiento', -8.6, 7.9, -Math.PI/2], ['Jardín oeste', -6.5, 6.5, Math.PI - 0.5], ['Trastero', 7.2, 12.9, Math.PI/2 + 0.3], ['Piscina', 5.0, -2.75, 0], ['Rampa sur', 3.5, -3.3, -2.5], ['Huerto este', 16.4, -1.9, -0.75],
+  ['Escalera de caracol', 18.45, 3.45, Math.PI - 0.35], ['Solárium', 14.2, 2.5, Math.PI - 0.35, 2]];
 
 let P, mapImg;
 Promise.all([fetch('scene.json').then(r => { if (!r.ok) throw new Error('scene.json'); return r.json(); }),
@@ -145,6 +147,10 @@ function makeTextures() {
   T.pared = tex(256, 2, 2, (g, w, h) => { g.fillStyle = '#efe8dc'; g.fillRect(0, 0, w, h); noise(g, w, h, 4000, .08, ['#e2d9ca', '#f8f3ea']); });
   T.alfombra = tex(128, 0.2, 0.2, (g, w, h) => { g.fillStyle = '#c7ad86'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 4) { g.fillStyle = y % 8 ? 'rgba(120,90,55,.25)' : 'rgba(255,240,210,.2)'; g.fillRect(0, y, w, 2); } });
   T.agua = tex(256, 2, 2, (g, w, h) => { g.fillStyle = '#5ab8d8'; g.fillRect(0, 0, w, h); for (let i = 0; i < 60; i++) { g.strokeStyle = 'rgba(255,255,255,.25)'; g.lineWidth = 1; g.beginPath(); const x = rnd() * w, y = rnd() * h; g.ellipse(x, y, 10 + rnd() * 30, 3 + rnd() * 6, rnd(), 0, 4); g.stroke(); } });
+  T.tarima = tex(512, 1.8, 0.72, (g, w, h) => { const rh = h / 5; // tarima exterior 14 cm
+    for (let r = 0; r < 5; r++) { const off = (r % 2) * w / 3; for (let k = -1; k < 2; k++) { const tone = 150 + (rnd() - .5) * 24;
+      grain(g, k * w / 2 + off, r * rh, w / 2, rh, `rgb(${tone},${tone * .8 | 0},${tone * .62 | 0})`, 14); g.fillStyle = 'rgba(40,30,20,.5)'; g.fillRect(k * w / 2 + off, r * rh, 2, rh); }
+      g.fillStyle = 'rgba(40,30,20,.55)'; g.fillRect(0, r * rh, w, 3); } });
   T.vaso = tex(128, 0.3, 0.3, (g, w, h) => { g.fillStyle = '#bfe2ea'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(80,140,160,.35)'; g.fillRect(0, 0, w, 2); g.fillRect(0, 0, 2, h); });
   return T;
 }
@@ -177,6 +183,7 @@ function init() {
     libro_c: std({ color: 0xe6dcc6, roughness: .9 }), libro_d: std({ color: 0x6d7d58, roughness: .9 }),
     fuego: new THREE.MeshBasicMaterial({ color: 0xff8a2a }), caja: std({ color: 0xc9a77c, roughness: .95 }), caja_azul: std({ color: 0x5f7fa8, roughness: .7 }),
     vidrio_mate: std({ color: 0xf4f1ea, transparent: true, opacity: .78, roughness: .6 }),
+    tarima: std({ map: T.tarima, roughness: .7 }), gris_mate: std({ color: 0x2a2d30, roughness: .8, metalness: .2 }), lona: std({ color: 0xefe8da, roughness: 1, side: THREE.DoubleSide }),
     coche: std({ color: 0x8d98a6, roughness: .3, metalness: .55 }), vidrio_coche: std({ color: 0x2a323c, roughness: .1, metalness: .3 })
   };
   const buckets = {}; const add = (m, g) => (buckets[m] = buckets[m] || []).push(g);
@@ -203,6 +210,7 @@ function init() {
   for (const r of P.records) {
     if (r.t === 'p' && r.g !== 'cubierta') add(r.m, extrude(r.o, r.h, r.z0, r.z1, r.s));
     else if (r.t === 'w') add(r.m, wedgeGeo(r));
+    else if (r.t === 'sp') buildSpiral(r);
     else if (r.t === 'hf') { const g = new THREE.BufferGeometry(), pos = [], uv = [], idx = [];
       for (let j = 0; j <= r.ny; j++) for (let i = 0; i <= r.nx; i++) { const x = r.x0 + (r.x1 - r.x0) * i / r.nx, y = r.y0 + (r.y1 - r.y0) * j / r.ny; pos.push(x, r.z[j][i], -y); uv.push(x, y); }
       for (let j = 0; j < r.ny; j++) for (let i = 0; i < r.nx; i++) { const a = j * (r.nx + 1) + i, b = a + 1, c = a + r.nx + 1, d = c + 1; idx.push(a, b, d, a, d, c); }
@@ -212,6 +220,21 @@ function init() {
         const q = g.attributes.position; for (let i = 0; i < q.count; i++) { const a = q.getX(i), b = q.getY(i), c = q.getZ(i); q.setXYZ(i, r.x0 + c, b, -a); }
         g.computeVertexNormals(); add(r.m, g); }
       else { const g = new THREE.ExtrudeGeometry(sh, { depth: r.y1 - r.y0, bevelEnabled: false }); g.translate(0, 0, -r.y1); add(r.m, g); } }
+  }
+  function buildSpiral(r) {
+    const rad = a => a * Math.PI / 180, b0 = r.base || 0, sector = (a0, a1, r0, r1) => { const o = [], n = 6;
+      for (let k = 0; k <= n; k++) { const a = rad(a0 + (a1 - a0) * k / n); o.push([r.cx + r1 * Math.cos(a), r.cy + r1 * Math.sin(a)]); }
+      for (let k = n; k >= 0; k--) { const a = rad(a0 + (a1 - a0) * k / n); o.push([r.cx + r0 * Math.cos(a), r.cy + r0 * Math.sin(a)]); } return o; };
+    const H = r.top + 0.95 - b0, col = new THREE.CylinderGeometry(r.rc, r.rc, H, 20); col.translate(r.cx, b0 + H / 2, -r.cy); add(r.ms, col);
+    for (let i = 0; i < r.n_t; i++) { const zt = b0 + (i + 1) * r.rise, a0 = r.a0 + i * r.da;
+      add(r.mt, extrude(sector(a0, a0 + r.da + 1.5, r.rc, r.r1), [], zt - 0.04, zt, false));
+      for (let q = 0; q < 4; q++) { const am = rad(a0 + r.da * (q + 0.5) / 4), bx = r.cx + (r.r1 - 0.05) * Math.cos(am), by = r.cy + (r.r1 - 0.05) * Math.sin(am);
+        const hz = 0.9 + r.rise * (q + 0.5) / 4, b = new THREE.CylinderGeometry(0.008, 0.008, hz, 6); b.translate(bx, zt + hz / 2, -by); add(r.ms, b); } }
+    const la = r.a0 + r.n_t * r.da; add(r.mt, extrude(sector(la, la + r.da, r.rc, r.r1), [], r.top - 0.04, r.top, false));
+    const L = r.n_t * r.da;
+    class Helix extends THREE.Curve { getPoint(t) { const a = rad(r.a0 + 4 + (L - 4) * t), z = b0 + r.rise + 0.9 + t * (r.top - b0 - r.rise);
+      return new THREE.Vector3(r.cx + (r.r1 - 0.05) * Math.cos(a), z, -(r.cy + (r.r1 - 0.05) * Math.sin(a))); } }
+    add(r.mh || r.mt, new THREE.TubeGeometry(new Helix(), 200, 0.022, 8, false));
   }
   // vegetation
   const foliage = std({ color: 0x7f8f63, roughness: 1, flatShading: true }), bark = std({ color: 0x6b5a48, roughness: 1 });
@@ -246,7 +269,8 @@ function init() {
     const mesh = new THREE.Mesh(merge(buckets[m]), mat); mesh.castShadow = m !== 'vidrio'; mesh.receiveShadow = true; scene.add(mesh);
   }
   // rebuild roof as separate meshes (techo + pretil) to toggle
-  roofRecs.forEach(r => { const mesh = new THREE.Mesh(extrude(r.o, r.h, r.z0, r.z1, false), MAT[r.m]); mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh); roofMeshes.push(mesh); });
+  const roofB = {}; roofRecs.forEach(r => (roofB[r.m] = roofB[r.m] || []).push(extrude(r.o, r.h, r.z0, r.z1, false)));
+  for (const m in roofB) { const mesh = new THREE.Mesh(merge(roofB[m]), MAT[m]); mesh.castShadow = m !== 'vidrio'; mesh.receiveShadow = true; scene.add(mesh); roofMeshes.push(mesh); }
   const vegMesh = (list, m) => { const mesh = new THREE.Mesh(merge(list), m); mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh); };
   vegMesh(vegB.bark, bark); vegMesh(vegB.foliage, foliage); vegMesh(vegB.lav, lav); vegMesh(vegB.bam, bam);
   // pool water
@@ -403,6 +427,43 @@ function init() {
     return cellBlocked(x, y);
   };
 
+  // ---------- solarium y escalera de caracol ----------
+  const SO = P.solarium, ST = SO.stair; let level = 0, stairA = 0, lastRaw = 0;
+  const TOT = (ST.n + 1) * ST.da, LAND = ST.n * ST.da;
+  const obst = P.records.filter(r => r.obst).map(r => { const xs = r.o.map(p => p[0]), ys = r.o.map(p => p[1]); return [Math.min(...xs) - RAD, Math.max(...xs) + RAD, Math.min(...ys) - RAD, Math.max(...ys) + RAD]; });
+  const rawAng = (x, y) => (Math.atan2(y - ST.cy, x - ST.cx) * 180 / Math.PI + 360) % 360;
+  const aDiff = (a, b) => ((a - b) % 360 + 540) % 360 - 180;
+  const rS = (x, y) => Math.hypot(x - ST.cx, y - ST.cy);
+  function roofBlocked(x, y) {
+    const [dx0, dy0, dx1, dy1] = SO.deck, [g0, g1, gx] = SO.gap;
+    if (rS(x, y) < ST.r) return true;
+    const inGap = y > g0 + RAD && y < g1 - RAD && x > dx1 - RAD && x < gx;
+    if (!inGap && (x < dx0 + RAD || x > dx1 - RAD || y < dy0 + RAD || y > dy1 - RAD)) return true;
+    for (const b of obst) if (x > b[0] && x < b[1] && y > b[2] && y < b[3]) return true;
+    return false;
+  }
+  const stairH = a => a >= LAND ? ST.top : ST.base + (Math.floor(a / ST.da) + 1) * ST.rise;
+  const floorZ = () => level === 2 ? SO.z : level === 1 ? stairH(stairA) : groundAt(pos.x, pos.y);
+  function tryMove(nx, ny) {
+    const r = rS(nx, ny), raw = rawAng(nx, ny);
+    if (level === 0) {
+      if (r < ST.r) { const d0 = aDiff(raw, ST.a0); if (d0 >= -10 && d0 <= 30) { level = 1; stairA = Math.max(0, d0); lastRaw = raw; } else return false; }
+      else if (blocked(nx, ny)) return false;
+    } else if (level === 2) {
+      if (r < ST.r) { const dl = aDiff(raw, ST.a0 + LAND); if (dl >= -8 && dl <= ST.da + 8) { level = 1; stairA = Math.min(TOT, Math.max(LAND, LAND + dl)); lastRaw = raw; } else return false; }
+      else if (roofBlocked(nx, ny)) return false;
+    } else {
+      if (r < ST.rc + 0.16) return false;
+      const na = stairA + aDiff(raw, lastRaw);
+      if (na < 0 || na > TOT) return false;
+      const bottom = na < ST.da * 1.5, top = na >= LAND;
+      if (r > 0.72 && !bottom && !top) return false;
+      if (r >= ST.r) { if (bottom && !blocked(nx, ny)) level = 0; else if (top && !roofBlocked(nx, ny)) level = 2; else return false; }
+      else { stairA = na; lastRaw = raw; }
+    }
+    pos.x = nx; pos.y = ny; return true;
+  }
+
   // ---------- state & UI ----------
   const pos = { x: ROOMS[0][1], y: ROOMS[0][2] }; let yaw = ROOMS[0][3], pitch = -0.04, mode = 'walk', roofOn = true, eyeY = EYE, sit = false;
   const orbit = { yaw: 2.4, pitch: 0.6, dist: 34, cx: 6, cy: 5 }; const keys = {}; const joy = { x: 0, y: 0 };
@@ -410,12 +471,13 @@ function init() {
   $('chips').innerHTML = ROOMS.map((r, i) => `<button data-i="${i}">${esc(r[0])}</button>`).join('');
   const free = (x, y) => { for (let rr = 0; rr < 1.5; rr += 0.05) for (let a = 0; a < 16; a++) { const nx = x + Math.cos(a / 16 * 6.283) * rr, ny = y + Math.sin(a / 16 * 6.283) * rr; if (!blocked(nx, ny)) return [nx, ny]; } return [x, y]; };
   $('chips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const r = ROOMS[+b.dataset.i];
-    [pos.x, pos.y] = free(r[1], r[2]); yaw = r[3]; sit = r[0].startsWith('Vistas'); pitch = sit ? -0.06 : -0.05; eyeY = groundAt(pos.x, pos.y) + (sit ? 1.15 : EYE); setMode('walk'); $('view').focus(); });
+    level = r[4] || 0; if (level === 2) { pos.x = r[1]; pos.y = r[2]; } else [pos.x, pos.y] = free(r[1], r[2]);
+    yaw = r[3]; sit = r[0].startsWith('Vistas'); pitch = sit ? -0.06 : -0.05; eyeY = floorZ() + (sit ? 1.15 : EYE); setMode('walk'); $('view').focus(); });
   const homeRooms = [['Rebedor', 1.84, 11.97, 4.45, 13.83], ['Estar · menjador · cuina', 0.25, 7.0, 10.02, 11.9], ['Porche barbacoa', 2.35, 3.82, 9.1, 6.9],
     ['Porche posterior', 8.0, 12.11, 11.94, 14.07], ['Porche de acceso', 0, 12.11, 1.6, 14.07], ['Traster', 4.69, 12.11, 7.76, 13.83], ['Baño 1', 10.22, 8.17, 11.82, 11.81],
     ['Baño 2', 9.34, 4.06, 11.82, 6.92], ['Lavadero', 0.25, 4.06, 2.11, 6.91], ['Habitació 1', 12.18, 10.86, 15.75, 13.83], ['Estudi', 12.18, 7.65, 15.75, 10.75],
     ['Habitació 2', 13.28, 4.02, 15.75, 7.65], ['Distribuidor', 12.18, 4.0, 13.28, 10.75], ['Dormitorio principal', 11.54, 0.25, 16.84, 3.64]];
-  const whereIs = () => { for (const [n, a, b, c, d] of homeRooms) if (pos.x > a && pos.x < c && pos.y > b && pos.y < d) return n;
+  const whereIs = () => { if (level === 2) return 'Solárium'; if (level === 1) return 'Escalera de caracol · ' + (stairH(stairA) >= 0 ? '+' : '') + stairH(stairA).toFixed(2).replace('.', ',') + ' m'; for (const [n, a, b, c, d] of homeRooms) if (pos.x > a && pos.x < c && pos.y > b && pos.y < d) return n;
     if (pos.y < -2.9) return 'Rampa sur'; if (pos.x > 17.2 && pos.y > -1.2 && pos.y < 11.7) return pos.y < 0.9 ? 'Escalera al huerto' : 'Huerto este'; if (pos.x < 0 && pos.y > 3.82 && pos.y < 12) return 'Aparcamiento'; if (pos.x < 0 && pos.y >= 12) return 'Camino de entrada'; if (pos.x < 0 && pos.y <= 3.82) return 'Jardín oeste'; return 'Jardín'; };
   $('mapimg').src = mapImg.src; const F = P.floor || [-10.848, -7.132, 21.252, 17.368];
   $('map').style.setProperty('--ar', ((F[2] - F[0]) / (F[3] - F[1])).toFixed(3));
@@ -454,8 +516,8 @@ function init() {
       if (L > 0.01) { if (L > 1) { f /= L; s /= L; } const sp = (keys.ShiftLeft || keys.ShiftRight ? 3.0 : 1.35) * dt;
         const dx = (-Math.sin(yaw) * f + Math.cos(yaw) * s) * sp, dy = (Math.cos(yaw) * f + Math.sin(yaw) * s) * sp;
         sit = false;
-        if (!blocked(pos.x + dx, pos.y + dy)) { pos.x += dx; pos.y += dy; } else if (!blocked(pos.x + dx, pos.y)) pos.x += dx; else if (!blocked(pos.x, pos.y + dy)) pos.y += dy; }
-      const target = groundAt(pos.x, pos.y) + (sit ? 1.15 : EYE); eyeY += (target - eyeY) * Math.min(1, dt * 8);
+        if (!tryMove(pos.x + dx, pos.y + dy)) { if (!tryMove(pos.x + dx, pos.y)) tryMove(pos.x, pos.y + dy); } }
+      const target = floorZ() + (sit ? 1.15 : EYE); eyeY += (target - eyeY) * Math.min(1, dt * 8);
       cam.position.set(pos.x, eyeY, -pos.y); cam.rotation.set(pitch, yaw, 0);
     } else { const cp = Math.cos(orbit.pitch); cam.position.set(orbit.cx + Math.sin(orbit.yaw) * cp * orbit.dist, Math.sin(orbit.pitch) * orbit.dist, -orbit.cy + Math.cos(orbit.yaw) * cp * orbit.dist); cam.lookAt(orbit.cx, 0, -orbit.cy); }
     T.agua.offset.x = now * 0.00002; T.agua.offset.y = now * 0.000013;
