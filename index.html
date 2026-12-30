@@ -58,7 +58,7 @@ button.on{background:var(--acc);border-color:var(--acc);color:#fff}
 <canvas id="view" tabindex="0"></canvas>
 <div id="cross"></div>
 <div id="top" class="panel">
-  <h1>Casa Telegraf 44 · recorrido (v5 · revisión 22)</h1>
+  <h1>Casa Telegraf 44 · recorrido (v5 · revisión 23)</h1>
   <p>Anteproyecto v10 a escala real, con los acabados y el mobiliario elegidos.</p>
   <div id="where">Jardín</div>
 </div>
@@ -98,7 +98,7 @@ const ROOMS = [
   ['Porche barbacoa', 5.4, 3.6, 0], ['Porche posterior', 9.9, 13.2, 0], ['Baño 1', 11.3, 8.6, 0.25], ['Baño 2', 11.2, 5.9, 2.4],
   ['Lavadero', 1.6, 6.4, 2.6], ['Habitació 1', 13.6, 12.3, -2.2], ['Estudi', 13.8, 9.3, -1.6], ['Habitació 2', 13.8, 6.2, -2.3],
   ['Dormitorio principal', 13.3, 3.0, -2.6], ['Vistas desde el banco', 14.2, 1.05, Math.PI], ['Cocina', 4.2, 9.2, Math.PI/2], ['Aparcamiento', -8.6, 7.9, -Math.PI/2], ['Jardín oeste', -6.5, 6.5, Math.PI - 0.5], ['Trastero', 7.2, 12.9, Math.PI/2 + 0.3], ['Piscina', 5.0, -2.75, 0], ['Rampa sur', 3.5, -3.3, -2.5], ['Huerto este', 16.4, -1.9, -0.75],
-  ['Escalera de caracol', 18.45, 3.45, Math.PI - 0.35], ['Solárium', 14.2, 2.5, Math.PI - 0.35, 2]];
+  ['Escalera de caracol', 17.35, 6.55, Math.PI + 0.15], ['Solárium', 14.2, 2.5, Math.PI - 0.35, 2]];
 
 let P, mapImg;
 Promise.all([fetch('scene.json').then(r => { if (!r.ok) throw new Error('scene.json'); return r.json(); }),
@@ -181,7 +181,7 @@ function init() {
     azul_piedra: std({ color: 0x70869a, roughness: .5 }), cobre: std({ color: 0xb87348, roughness: .3, metalness: .7 }), ceramica: std({ color: 0xd9cfbf, roughness: .6 }),
     sombra: std({ color: 0x9a9a97, roughness: .4 }), libro_a: std({ color: 0xa65a3c, roughness: .9 }), libro_b: std({ color: 0x4f6a8c, roughness: .9 }),
     libro_c: std({ color: 0xe6dcc6, roughness: .9 }), libro_d: std({ color: 0x6d7d58, roughness: .9 }),
-    fuego: new THREE.MeshBasicMaterial({ color: 0xff8a2a }), caja: std({ color: 0xc9a77c, roughness: .95 }), caja_azul: std({ color: 0x5f7fa8, roughness: .7 }),
+    fuego: new THREE.MeshBasicMaterial({ color: 0xff8a2a }), llama: new THREE.MeshBasicMaterial({ color: 0xff6a12, toneMapped: false }), caja: std({ color: 0xc9a77c, roughness: .95 }), caja_azul: std({ color: 0x5f7fa8, roughness: .7 }),
     vidrio_mate: std({ color: 0xf4f1ea, transparent: true, opacity: .78, roughness: .6 }),
     tarima: std({ map: T.tarima, roughness: .7 }), gris_mate: std({ color: 0x2a2d30, roughness: .8, metalness: .2 }), lona: std({ color: 0xefe8da, roughness: 1, side: THREE.DoubleSide }),
     coche: std({ color: 0x8d98a6, roughness: .3, metalness: .55 }), vidrio_coche: std({ color: new THREE.Color(0x1f262d).convertSRGBToLinear(), roughness: .06, metalness: .5 }),
@@ -537,9 +537,9 @@ function init() {
   const aDiff = (a, b) => ((a - b) % 360 + 540) % 360 - 180;
   const rS = (x, y) => Math.hypot(x - ST.cx, y - ST.cy);
   function roofBlocked(x, y) {
-    const [dx0, dy0, dx1, dy1] = SO.deck, [g0, g1, gx] = SO.gap;
+    const [dx0, dy0, dx1, dy1] = SO.deck, [gx0, gx1, gy] = SO.gap;
     if (rS(x, y) < ST.r) return true;
-    const inGap = y > g0 + RAD && y < g1 - RAD && x > dx1 - RAD && x < gx;
+    const inGap = x > gx0 + RAD && x < gx1 - RAD && y > dy1 - RAD && y < gy; // paso del pretil norte hacia la escalera
     if (!inGap && (x < dx0 + RAD || x > dx1 - RAD || y < dy0 + RAD || y > dy1 - RAD)) return true;
     for (const b of obst) if (x > b[0] && x < b[1] && y > b[2] && y < b[3]) return true;
     return false;
